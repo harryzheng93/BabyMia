@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+require('../public/food-calendar.js');
+const { parts, addDays, addMonths, weekStart, layout } = globalThis.BABYMIA_FOOD_CALENDAR;
+assert.equal(parts('2026-11-26T15:59:00Z').date, '2026-11-26');
+assert.deepEqual(parts('2026-11-26T16:05:00Z'), { date: '2026-11-27', minute: 5, time: '00:05' });
+assert.equal(addDays('2024-02-28', 1), '2024-02-29');
+assert.equal(addDays('2024-12-31', 1), '2025-01-01');
+assert.equal(addDays('2024-02-30', 1), null);
+assert.equal(addMonths('2024-01-31', 1), '2024-02-29');
+assert.equal(addMonths('2025-01-31', 1), '2025-02-28');
+assert.equal(weekStart('2026-11-29'), '2026-11-23');
+const entries = [0, 5, 10, 80].map((offset, i) => ({ id: String(i), start_at: new Date(Date.UTC(2026, 10, 27, 4, offset)).toISOString() }));
+const rows = layout(entries);
+assert.deepEqual(rows.map(row => [row.column, row.columns]), [[0, 3], [1, 3], [2, 3], [0, 1]]);
+assert.equal(new Set(rows.map(row => row.event.id)).size, entries.length);
+console.log('Food calendar date and collision checks passed');

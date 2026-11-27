@@ -87,11 +87,11 @@ docker compose up -d
 如需临时切回 Docker Hub，可在构建前设置 `NODE_IMAGE=node:22.23.1-bookworm-slim`。在有 Docker 的机器构建并导出镜像：
 
 ```powershell
-docker build -t babymia:3.9.1 .
-docker save babymia:3.9.1 -o babymia-3.9.1.tar
+docker build -t babymia:3.10.0 .
+docker save babymia:3.10.0 -o babymia-3.10.0.tar
 ```
 
-在 NAS Container Station 导入 `babymia-3.9.1.tar`，创建 `/app/data` 到 NAS 数据目录的持久化映射，并将 Compose 中的 `build` 配置替换为 `image: babymia:3.9.1` 后启动。映射 8095 端口后访问 NAS 地址。`reference/who-growth.json` 会随镜像复制到运行目录。外网访问请放在 HTTPS 或安全组网之后；当前服务适合家庭内网。
+在 NAS Container Station 导入 `babymia-3.10.0.tar`，创建 `/app/data` 到 NAS 数据目录的持久化映射，并将 Compose 中的 `build` 配置替换为 `image: babymia:3.10.0` 后启动。映射 8095 端口后访问 NAS 地址。`reference/who-growth.json` 会随镜像复制到运行目录。外网访问请放在 HTTPS 或安全组网之后；当前服务适合家庭内网。
 
 AI 摘要默认关闭。需要时在服务器环境变量配置兼容 Chat Completions 的 `AI_ENDPOINT`、`AI_API_KEY` 和 `AI_MODEL`；endpoint 只接受 HTTPS，HTTP 仅允许本机 mock。密钥只在服务端使用，页面只显示 endpoint 主机和模型。每次摘要都先由家庭成员选择范围和类型并预览，点击“手动生成”后才发送同一份脱敏快照；不自动外发、不发送姓名、署名、备注或成长/疫苗/辅食记录。未配置、超时或返回错误时显示明确状态，不伪造摘要。
 
@@ -134,3 +134,9 @@ npm run check
 本次升级需要重启 Node 服务；Docker 部署需使用包含 story-store.mjs 和 reference/starter-stories.json 的新版镜像。数据卷路径保持原值。
 
 陪伴导航浏览器检查：安装 Playwright 后运行 `node qa/companion-navigation.cjs`。可通过 `PLAYWRIGHT_MODULE` 指定已有 Playwright 包路径，通过 `BROWSER_PATH` 指定浏览器。检查使用临时数据目录，覆盖分类导航、故事新增编辑与进度恢复、227 首视频选集与自动切歌，以及 320–1280 像素布局；媒体播放使用模拟，实际解码与 Android 全屏需真机确认。
+
+## 辅食日历
+
+健康 → 辅食支持“日历 / 记录流”切换。默认月历会在每个日期格内直接显示当天食物名称色块，点击色块查看时间、摄入量、质地、观察和备注，并编辑同一条记录。每格先展示前三次，更多记录通过“+N条”展开当天详情；点击日期也可查看全天按时间排列的记录。食材筛选同时作用于两种视图。
+
+辅食日历和表单统一按北京时间显示；记录仍保存 UTC 时间戳，无需迁移数据。色块高度仅用于排版，不代表实际进食时长，也不表示排敏通过。日历检查：node qa/food-calendar-model.cjs；浏览器检查：node qa/food-calendar.cjs（与陪伴导航检查使用相同 Playwright 配置）。
