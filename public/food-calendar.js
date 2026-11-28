@@ -43,11 +43,11 @@
   function create({ root, list, onEdit, onAdd }) {
     let selected = parts(new Date()).date, mode = 'month', month = selected.slice(0, 7) + '-01', events = [], lastRange = '', forceScroll = true;
     root.innerHTML = '<div class="food-record-toolbar"><div class="food-record-switch" role="group" aria-label="辅食记录展示方式"><button type="button" data-record-view="calendar" aria-pressed="true">日历</button><button type="button" data-record-view="list" aria-pressed="false">记录流</button></div><button type="button" class="text-button" data-add-food>＋ 新增记录</button></div>' +
-      '<section class="food-calendar-panel"><div class="food-calendar-toolbar"><button type="button" class="food-month-button" data-month-toggle aria-expanded="false"></button><div class="food-range-switch" role="group" aria-label="日历范围"><button type="button" data-range="month" aria-pressed="true">月</button><button type="button" data-range="day" aria-pressed="false">日</button></div></div>' +
+      '<section class="food-calendar-panel"><div class="food-calendar-toolbar"><button type="button" class="food-month-button" data-month-toggle aria-expanded="false"></button><div class="food-month-controls"><button type="button" data-main-month-shift="-1" aria-label="上个月">‹</button><button type="button" data-today>今天</button><button type="button" data-main-month-shift="1" aria-label="下个月">›</button></div></div>' +
       '<div class="food-month-picker" hidden><div class="food-month-nav"><button type="button" data-month-shift="-1" aria-label="上个月">‹</button><strong></strong><button type="button" data-month-shift="1" aria-label="下个月">›</button></div><div class="food-weekday-labels" aria-hidden="true">' + ['一','二','三','四','五','六','日'].map(day => '<span>' + day + '</span>').join('') + '</div><div class="food-month-days" role="group" aria-label="选择日期"></div></div>' +
       '<div class="food-date-navigation"><button type="button" data-date-shift="-1" aria-label="上一天">‹</button><div class="food-week-strip" role="group" aria-label="本周日期"></div><button type="button" data-date-shift="1" aria-label="下一天">›</button></div>' +
-      '<div class="food-calendar-caption"><div><strong class="food-selected-heading"></strong><span class="food-calendar-count" role="status"></span></div><button type="button" class="text-button" data-today>今天</button></div>' +
-      '<div class="food-month-view"><div class="food-month-controls"><button type="button" data-main-month-shift="-1" aria-label="上个月">‹</button><span>点击食物查看详情</span><button type="button" data-main-month-shift="1" aria-label="下个月">›</button></div><div class="food-weekday-labels" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="food-month-records" role="group" aria-label="辅食月历"></div></div><p class="food-calendar-empty" role="status" hidden></p><div class="food-calendar-viewport" tabindex="0" aria-label="辅食时间日历，可上下滚动查看全天"><div class="food-calendar-grid"></div></div><p class="food-calendar-note">按北京时间展示 · 颜色区分食物，点击色块查看详情。色块高度仅用于展示，不表示进食时长。</p></section>';
+      '<div class="food-calendar-caption"><div><strong class="food-selected-heading"></strong><span class="food-calendar-count" role="status"></span></div><div class="food-range-switch" role="group" aria-label="日历范围"><button type="button" data-range="month" aria-pressed="true">月历</button><button type="button" data-range="day" aria-pressed="false">当日</button></div></div>' +
+      '<div class="food-month-view"><div class="food-weekday-labels" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="food-month-records" role="group" aria-label="辅食月历"></div></div><p class="food-calendar-empty" role="status" hidden></p><div class="food-calendar-viewport" tabindex="0" aria-label="辅食时间日历，可上下滚动查看全天"><div class="food-calendar-grid"></div></div><p class="food-calendar-note">按北京时间展示 · 颜色区分食物，点击色块查看详情。色块高度仅用于展示，不表示进食时长。</p></section>';
     const $ = selector => root.querySelector(selector);
     const dialog = document.createElement('dialog'); dialog.className = 'food-meal-dialog'; dialog.setAttribute('aria-labelledby', 'foodMealTitle');
     dialog.innerHTML = '<div class="food-meal-content"><div class="food-meal-heading"><div><p>辅食记录</p><h2 id="foodMealTitle"></h2></div><button type="button" class="icon-button" data-close aria-label="关闭辅食详情">×</button></div><dl></dl><button type="button" class="primary" data-edit>修改这条记录</button></div>';
@@ -78,7 +78,12 @@
       counts = new Map(); for (const event of events) { const p = parts(event.start_at); if (p) counts.set(p.date, (counts.get(p.date) || 0) + 1); }
       const monthMode = mode === 'month';
       const headingDate = monthMode ? month : selected;
-      $('[data-month-toggle]').textContent = headingDate.slice(0, 4) + '年' + Number(headingDate.slice(5, 7)) + '月' + (monthMode ? '' : ' ⌄');
+      root.dataset.calendarMode = mode;
+      const yearLabel = document.createElement('small'); yearLabel.textContent = headingDate.slice(0,4) + '年';
+      const monthLabel = document.createElement('span'); monthLabel.textContent = Number(headingDate.slice(5,7)) + '月' + (monthMode ? '' : ' ⌄');
+      $('[data-month-toggle]').replaceChildren(yearLabel, monthLabel);
+      root.querySelector('[data-main-month-shift="-1"]').setAttribute('aria-label', monthMode ? '上个月' : '上一天');
+      root.querySelector('[data-main-month-shift="1"]').setAttribute('aria-label', monthMode ? '下个月' : '下一天');
       $('[data-month-toggle]').disabled = monthMode;
       $('.food-month-view').hidden = !monthMode;
       $('.food-date-navigation').hidden = monthMode;
@@ -166,7 +171,7 @@
       if (button.dataset.date) { if(button.closest('.food-month-records')) { mode='day'; root.querySelectorAll('[data-range]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.range===mode))); } const fromMonth = Boolean(button.closest('.food-month-picker')); choose(button.dataset.date); if (fromMonth) { $('.food-month-picker').hidden = true; $('[data-month-toggle]').setAttribute('aria-expanded', 'false'); } }
       if (button.hasAttribute('data-today')) choose(parts(new Date()).date);
       if (button.dataset.dateShift) choose(addDays(selected, Number(button.dataset.dateShift)));
-      if(button.dataset.mainMonthShift) { month=addMonths(month,Number(button.dataset.mainMonthShift)); draw(); }
+      if(button.dataset.mainMonthShift) { if(mode === 'month') { month=addMonths(month,Number(button.dataset.mainMonthShift)); draw(); } else choose(addDays(selected, Number(button.dataset.mainMonthShift))); }
       if (button.dataset.monthShift) { month = addMonths(month, Number(button.dataset.monthShift)); drawMonth(); }
       if (button.hasAttribute('data-month-toggle')) { const picker = $('.food-month-picker'); picker.hidden = !picker.hidden; button.setAttribute('aria-expanded', String(!picker.hidden)); if (!picker.hidden) drawMonth(); }
       if (button.dataset.range) { mode = button.dataset.range; $('.food-month-picker').hidden = true; $('[data-month-toggle]').setAttribute('aria-expanded','false'); root.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', String(b === button))); root.querySelector('[data-date-shift="-1"]').setAttribute('aria-label', '上一天'); root.querySelector('[data-date-shift="1"]').setAttribute('aria-label', '下一天'); forceScroll = true; draw(); }
