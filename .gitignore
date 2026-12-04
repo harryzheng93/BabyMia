@@ -6,7 +6,8 @@ data/
 videos/
 dist/
 work/
-qa/
+qa/*
+!qa/media-upload.cjs
 *.log
 *.sqlite
 *.sqlite-*

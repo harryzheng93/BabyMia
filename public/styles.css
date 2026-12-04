@@ -1098,3 +1098,5 @@ dialog form, .dialog-shell { padding: 20px 22px 22px; }
 }
 
 .video-playback-select{min-height:42px;max-width:65%;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg);color:var(--ink);font:inherit}
+
+#albumUploadProgress { width: 100%; accent-color: var(--accent, #3d8395); }

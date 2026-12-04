@@ -80,6 +80,16 @@ try {
   const liveItem=familyList.data.items.find((item)=>item.kind==='live-photo'); assert.equal(liveItem.batchId,'live-timeline-batch'); assert.equal(liveItem.description,'第一次动态记录');
   const familyPhotoDownload=await fetch(base + photoSaved.item.mediaUrl+'?download=1',{headers:{origin:base,cookie}}); assert.equal(familyPhotoDownload.status,200); assert.deepEqual(Buffer.from(await familyPhotoDownload.arrayBuffer()),familyPhoto);
   const familyVideoRange=await fetch(base + familyVideoSaved.item.mediaUrl,{headers:{origin:base,cookie,range:'bytes=4-11'}}); assert.equal(familyVideoRange.status,206); assert.equal(Buffer.from(await familyVideoRange.arrayBuffer()).toString(),'ftypisom');
+  const uploadId = randomUUID();
+  const uploadStartBody = { uploadId, filename:'分片视频.mp4', size:familyVideo.length, fingerprint:'selfcheck-video' };
+  const unauthUpload = await fetch(base+'/api/family-media/uploads',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify(uploadStartBody)}); assert.equal(unauthUpload.status,401);
+  const wrongOrigin = await fetch(base+'/api/family-media/uploads',{method:'POST',headers:{origin:'https://untrusted.invalid',cookie,'content-type':'application/json'},body:JSON.stringify(uploadStartBody)}); assert.equal(wrongOrigin.status,403);
+  const overLimit = await req('/api/family-media/uploads',{...uploadStartBody,size:2147483649}); assert.equal(overLimit.res.status,413);
+  const initUpload = await req('/api/family-media/uploads',uploadStartBody); assert.equal(initUpload.res.status,200); assert.equal(initUpload.data.offset,0);
+  const uploadChunk = await fetch(base+'/api/family-media/uploads/'+uploadId,{method:'PUT',headers:{origin:base,cookie,'upload-offset':'0','content-type':'application/octet-stream'},body:familyVideo}); assert.equal(uploadChunk.status,200); assert.equal((await uploadChunk.json()).offset,familyVideo.length);
+  const resumedUpload = await req('/api/family-media/uploads',uploadStartBody); assert.equal(resumedUpload.data.offset,familyVideo.length);
+  const finishUpload = await req('/api/family-media/uploads/'+uploadId+'/complete',{batchId:familyBatch,description:familyDescription}); assert.equal(finishUpload.res.status,201); assert.equal(finishUpload.data.duplicate,true); assert.equal(finishUpload.data.item.id,familyVideoSaved.item.id);
+  const finishRetry = await req('/api/family-media/uploads/'+uploadId+'/complete',{}); assert.deepEqual(finishRetry.data,finishUpload.data);
   const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Shanghai' }).format(new Date()); const dayStart = Date.parse(`${dayKey}T00:00:00+08:00`);
   const endMs = Math.min(dayStart + 3600000, Date.now()); const start = new Date(dayStart - 3600000).toISOString(); const end = new Date(endMs).toISOString(); const expectedSleep = Math.max(0, Math.round((endMs - dayStart) / 60000));
   const yesterdayBottle = await req('/api/events', { mutationId:randomUUID(), type:'bottle', start_at:new Date(dayStart - 3600000).toISOString(), end_at:null, details:{kind:'奶', amount_ml:100} }); assert.equal(yesterdayBottle.res.status, 201);

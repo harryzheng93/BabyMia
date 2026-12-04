@@ -169,7 +169,8 @@ async function api(path, options = {}) {
       ...options,
       headers: { ...(typeof options.body === 'string' ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) }
     });
-  } catch {
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
     connectionNotice.hidden = false;
     throw new Error('网络未连接，请检查服务后重试');
   }
@@ -178,7 +179,7 @@ async function api(path, options = {}) {
   connectionNotice.hidden = true;
   if (!res.ok) {
     if (res.status === 401) showAuth(false);
-    throw new Error(body.error || '请求未完成');
+    throw Object.assign(new Error(body.error || '请求未完成'), { status: res.status });
   }
   return body;
 }
@@ -1841,11 +1842,18 @@ async function loadLivePhotos() {
   }
 }
 let albumPendingFiles = [];
+let albumUploadController = null;
+let albumUploadBatchId = null;
+const albumUploadedFiles = new Set();
 let albumPendingUrls = [];
 function clearAlbumComposer() {
   albumPendingUrls.forEach((url) => URL.revokeObjectURL(url));
   albumPendingUrls = [];
   albumPendingFiles = [];
+  albumUploadBatchId = null;
+  albumUploadedFiles.clear();
+  $('#albumUploadProgress').hidden = true;
+  $('#albumComposerSave').textContent = '保存这一刻';
   $('#albumPendingPreview').replaceChildren();
   $('#familyMediaDescription').value = '';
   $('#familyMediaInput').value = '';
@@ -1854,6 +1862,7 @@ function clearAlbumComposer() {
   $('#familyMediaUploadStatus').textContent = '';
 }
 function stageAlbumFiles(files) {
+  if (files.some(file => !file.size || file.size > BabyMiaUploads.MAX_FILE_SIZE)) { toast('单个文件不能超过 2 GB，且不能为空'); $('#familyMediaInput').value = ''; return; }
   clearAlbumComposer();
   albumPendingFiles = files.slice(0, 6);
   albumPendingUrls = albumPendingFiles.map((file) => URL.createObjectURL(file));
@@ -1873,30 +1882,46 @@ function stageAlbumFiles(files) {
   $('#familyMediaDescription').focus();
 }
 async function uploadFamilyMedia(files) {
+  if (albumUploadController) return;
   const selected = files.slice(0, 6);
   const status = $('#familyMediaUploadStatus');
+  const progress = $('#albumUploadProgress');
   const input = $('#familyMediaInput');
   const save = $('#albumComposerSave');
-  input.disabled = true; save.disabled = true;
-  const batchId = uid();
-  const description = $('#familyMediaDescription').value.trim();
-  let done = 0;
+  const cancel = $('#albumComposerCancel');
+  const descriptionInput = $('#familyMediaDescription');
+  const controller = new AbortController(); albumUploadController = controller;
+  input.disabled = true; save.disabled = true; descriptionInput.disabled = true;
+  cancel.textContent = '暂停上传';
+  progress.max = Math.max(1, selected.reduce((sum, file) => sum + file.size, 0)); progress.value = 0; progress.hidden = false;
+  let savedBytes = 0;
   try {
-    for (const file of selected) {
-      status.textContent = `正在上传 ${file.name}（${done + 1} / ${selected.length}）`;
-      const form = new FormData(); form.append('file', file, file.name); form.append('batchId', batchId); form.append('description', description);
-      const result = await api('/api/family-media', { method: 'POST', body: form });
-      done += 1;
-      status.textContent = result.duplicate ? `${file.name} 已在相册中` : `已保存 ${file.name}`;
+    albumUploadBatchId ||= await BabyMiaUploads.prepare(selected, uid());
+    for (let index = 0; index < selected.length; index++) {
+      const file = selected[index];
+      if (albumUploadedFiles.has(file)) { savedBytes += file.size; progress.value = savedBytes; continue; }
+      await BabyMiaUploads.upload(file, {
+        request: api, batchId: albumUploadBatchId, description: descriptionInput.value.trim(), signal: controller.signal,
+        onProgress(bytes) {
+          progress.value = savedBytes + Math.min(bytes, file.size);
+          status.textContent = file.name + '（' + (index + 1) + '/' + selected.length + '）' + Math.floor(bytes / file.size * 100) + '%' + (bytes >= file.size ? ' · 正在校验并保存…' : '');
+        }
+      });
+      albumUploadedFiles.add(file); savedBytes += file.size;
     }
     clearAlbumComposer();
     await loadLivePhotos();
+    status.textContent = '这一刻已保存';
     toast('这一刻已保存');
   } catch (error) {
-    status.textContent = '上传未完成：' + error.message;
-    toast(error.message);
+    const paused = controller.signal.aborted;
+    status.textContent = (paused ? '上传已暂停。' : '上传未完成：' + error.message + '。') + '点击“继续上传”保留已有进度；关闭页面后，7 天内重新选择同一文件也可续传。';
+    save.textContent = '继续上传';
+    if (!paused) toast(error.message);
   } finally {
-    input.disabled = false; save.disabled = false;
+    albumUploadController = null;
+    input.disabled = false; save.disabled = false; descriptionInput.disabled = false;
+    cancel.textContent = '取消';
   }
 }
 $('#familyMediaInput').addEventListener('change', (event) => {
@@ -1905,7 +1930,7 @@ $('#familyMediaInput').addEventListener('change', (event) => {
   if (files.length > 6) toast('一次只选择前 6 个文件');
   stageAlbumFiles(files);
 });
-$('#albumComposerCancel').addEventListener('click', clearAlbumComposer);
+$('#albumComposerCancel').addEventListener('click', () => { if (albumUploadController) albumUploadController.abort(); else clearAlbumComposer(); });
 $('#albumComposerSave').addEventListener('click', () => { if (albumPendingFiles.length) uploadFamilyMedia([...albumPendingFiles]); });
 $('#nativeLivePhotoUpload').addEventListener('click', () => { try { window.BabyMiaNative.selectLivePhoto(); } catch { toast('原生上传入口暂不可用'); } });
 $('#nativeServerConfig').addEventListener('click', () => { try { window.BabyMiaNative.configureServer(); } catch { toast('服务器设置暂不可用'); } });

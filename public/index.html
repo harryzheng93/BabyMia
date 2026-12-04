@@ -169,7 +169,7 @@
         <label class="album-file-button">
           <input id="familyMediaInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" multiple>
           <span>选择照片或视频</span>
-          <small>每次最多 6 个文件，选好后可预览并写下这一刻</small>
+          <small>每次最多 6 个文件，单个最大 2 GB；中断后 7 天内可续传</small>
         </label>
         <div id="albumComposer" class="album-composer" hidden>
           <div class="album-composer-heading"><strong>准备记录这一刻</strong><span id="albumComposerCount"></span></div>
@@ -189,6 +189,7 @@
           <button id="nativeServerConfig" class="secondary" type="button">更换 BabyMia 服务器</button>
           <p class="muted small">Android 版会自动配对原始 JPG 与 MP4，上传后长按即可播放动态画面。</p>
         </div>
+        <progress id="albumUploadProgress" aria-label="相册上传进度" max="1" value="0" hidden></progress>
         <p id="familyMediaUploadStatus" class="album-upload-status muted small" role="status"></p>
       </section>
       <p id="livePhotoStatus" class="album-count muted small" role="status"></p>
@@ -749,6 +750,7 @@
 </dialog>
 
 <script src="/assets/companion-content.js" defer></script>
+<script src="/assets/media-upload.js" defer></script>
 <script src="/assets/app.js" defer></script>
 </body>
 </html>

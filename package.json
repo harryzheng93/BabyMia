@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node selfcheck.mjs"
+    "check": "node media-upload-selfcheck.mjs && node selfcheck.mjs",
+    "check:uploads": "node media-upload-selfcheck.mjs"
   },
-  "engines": { "node": ">=22.23.1" }
+  "engines": {
+    "node": ">=22.23.1"
+  }
 }
-
-
-

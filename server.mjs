@@ -1,6 +1,7 @@
 import http from 'node:http';
+import { createMediaUploadStore } from './media-upload-store.mjs';
 import { createStoryStore } from './story-store.mjs';
-import { readFile, writeFile, mkdir, readdir, unlink, stat, realpath, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, unlink, stat, realpath, rm, copyFile } from 'node:fs/promises';
 import { existsSync, createReadStream } from 'node:fs';
 import { join, extname, resolve, basename, sep } from 'node:path';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
@@ -369,6 +370,26 @@ const saveFamilyMedia = async (req, caregiver) => {
     return { success: true, duplicate: false, item: publicFamilyMedia(db.prepare('SELECT * FROM family_media WHERE id=?').get(id)) };
   } catch (e) { await rm(directory, { recursive: true, force: true }); throw e; }
 };
+const mediaUploadStore = await createMediaUploadStore({
+  directory: join(FAMILY_MEDIA_DIR, '.uploads'),
+  commit: async (item) => {
+    const previous = db.prepare('SELECT * FROM family_media WHERE sha256=?').get(item.checksum);
+    if (previous) return { success: true, duplicate: true, item: publicFamilyMedia(previous) };
+    const id = randomUUID(); const directory = join(FAMILY_MEDIA_DIR, id); const storedFilename = 'original' + item.extension;
+    await mkdir(directory);
+    try {
+      // Copy on disk so an interrupted finalization can safely retry from the staged original.
+      await copyFile(item.file, join(directory, storedFilename));
+      const previousAfterCopy = db.prepare('SELECT * FROM family_media WHERE sha256=?').get(item.checksum);
+      if (previousAfterCopy) { await rm(directory, { recursive: true, force: true }); return { success: true, duplicate: true, item: publicFamilyMedia(previousAfterCopy) }; }
+      db.prepare('INSERT INTO family_media (id,kind,filename,stored_filename,mime_type,size,sha256,batch_id,description,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        .run(id, item.kind, basename(item.filename).slice(0,255), storedFilename, item.mimeType, item.size, item.checksum, albumBatchId(item.fields), albumDescription(item.fields), item.caregiver, now());
+      return { success: true, duplicate: false, item: publicFamilyMedia(db.prepare('SELECT * FROM family_media WHERE id=?').get(id)) };
+    } catch (e) { await rm(directory, { recursive: true, force: true }); throw e; }
+  }
+});
+await mediaUploadStore.cleanup();
+setInterval(() => mediaUploadStore.cleanup().catch((e) => console.error('Upload cleanup failed:', safeMessage(e))), 60 * 60 * 1000).unref();
 const streamFamilyMedia = async (req, res, id, download) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return videoFailure('媒体文件不存在');
   const row = db.prepare('SELECT * FROM family_media WHERE id=?').get(id);
@@ -920,6 +941,14 @@ async function route(req, res) {
     if (livePhotoManifestMatch && req.method === 'GET') return json(res, 200, oneLivePhotoManifest(livePhotoManifestMatch[1]));
     const livePhotoMatch = path.match(/^\/api\/live-photo\/([0-9a-f-]{36})\/(image|video)$/i);
     if (livePhotoMatch && ['GET', 'HEAD'].includes(req.method)) return streamLivePhotoMedia(req, res, livePhotoMatch[1], livePhotoMatch[2], url.searchParams.get('download') === '1');
+    if (req.method === 'POST' && path === '/api/family-media/uploads') return json(res, 200, await mediaUploadStore.start(await parseJson(req), s.caregiver_name));
+    const uploadMatch = path.match(/^\/api\/family-media\/uploads\/([^/]+)(\/complete)?$/);
+    if (uploadMatch) {
+      const id = uploadMatch[1];
+      if (req.method === 'POST' && uploadMatch[2]) return json(res, 201, await mediaUploadStore.finish(id, await parseJson(req)));
+      if (!uploadMatch[2] && req.method === 'GET') return json(res, 200, await mediaUploadStore.status(id));
+      if (!uploadMatch[2] && req.method === 'PUT') return json(res, 200, await mediaUploadStore.append(id, Number(req.headers['upload-offset']), req));
+    }
     if (req.method === 'POST' && path === '/api/family-media') return json(res, 201, await saveFamilyMedia(req, s.caregiver_name));
     if (req.method === 'GET' && path === '/api/family-media') return json(res, 200, { items: allFamilyMedia() });
     const familyMediaMatch = path.match(/^\/api\/family-media\/([0-9a-f-]{36})\/file$/i);
@@ -992,7 +1021,7 @@ async function route(req, res) {
   return error(res, 404, '页面不存在');
 }
 async function staticFile(req, res, relative) {
-  const allowed = new Set(['index.html', 'app.js', 'companion-content.js', 'styles.css', 'companion-navigation.css', 'food-calendar.css', 'food-calendar.js', 'live-photo.css', 'baby-care-icons.png', 'icon-bottle.png', 'icon-breast.png', 'icon-sleep.png', 'icon-diaper.png', 'icon-supplement.png', 'icon-play.png', 'icon-outing.png']); const name = basename(relative);
+  const allowed = new Set(['index.html', 'app.js', 'media-upload.js', 'companion-content.js', 'styles.css', 'companion-navigation.css', 'food-calendar.css', 'food-calendar.js', 'live-photo.css', 'baby-care-icons.png', 'icon-bottle.png', 'icon-breast.png', 'icon-sleep.png', 'icon-diaper.png', 'icon-supplement.png', 'icon-play.png', 'icon-outing.png']); const name = basename(relative);
   if (relative.includes('..') || !allowed.has(name) || name !== relative) return error(res, 404, '页面不存在');
   try { const body = await readFile(join(PUBLIC_DIR, name)); const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' }; res.writeHead(200, { 'content-type': types[extname(name)], 'cache-control': 'no-cache' }); res.end(body); } catch { error(res, 404, '页面不存在'); }
 }
