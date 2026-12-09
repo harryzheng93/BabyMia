@@ -2517,6 +2517,7 @@ function renderFoodCalendar() {
     byDay.get(key).push(e);
     if (key.startsWith(monthPrefix)) monthCount += 1;
   }
+  for (const items of byDay.values()) items.sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
   $('#foodCalCount').textContent = `本月 ${monthCount} 次辅食`;
 
   const firstDay = new Date(Date.UTC(foodCalYear, foodCalMonth - 1, 1));
