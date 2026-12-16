@@ -1021,9 +1021,9 @@ async function route(req, res) {
   return error(res, 404, '页面不存在');
 }
 async function staticFile(req, res, relative) {
-  const allowed = new Set(['index.html', 'app.js', 'media-upload.js', 'companion-content.js', 'styles.css', 'companion-navigation.css', 'food-calendar.css', 'food-calendar.js', 'live-photo.css', 'baby-care-icons.png', 'icon-bottle.png', 'icon-breast.png', 'icon-sleep.png', 'icon-diaper.png', 'icon-supplement.png', 'icon-play.png', 'icon-outing.png']); const name = basename(relative);
+  const allowed = new Set(['index.html', 'app.js', 'media-upload.js', 'companion-content.js', 'styles.css', 'companion-navigation.css', 'food-calendar.css', 'food-calendar.js', 'live-photo.css', 'app-icon-192.png', 'app-icon-512.png', 'apple-touch-icon.png', 'icon-bottle.svg', 'icon-breast.svg', 'icon-sleep.svg', 'icon-diaper.svg', 'icon-supplement.svg', 'icon-play.svg', 'icon-outing.svg', 'icon-growth.svg', 'icon-vaccine.svg', 'icon-food.svg', 'icon-home.svg', 'icon-history.svg', 'icon-album.svg', 'icon-companion.svg', 'icon-health.svg', 'icon-settings.svg', 'baby-care-icons.png', 'icon-bottle.png', 'icon-breast.png', 'icon-sleep.png', 'icon-diaper.png', 'icon-supplement.png', 'icon-play.png', 'icon-outing.png']); const name = basename(relative);
   if (relative.includes('..') || !allowed.has(name) || name !== relative) return error(res, 404, '页面不存在');
-  try { const body = await readFile(join(PUBLIC_DIR, name)); const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' }; res.writeHead(200, { 'content-type': types[extname(name)], 'cache-control': 'no-cache' }); res.end(body); } catch { error(res, 404, '页面不存在'); }
+  try { const body = await readFile(join(PUBLIC_DIR, name)); const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' }; res.writeHead(200, { 'content-type': types[extname(name)], 'cache-control': 'no-cache' }); res.end(body); } catch { error(res, 404, '页面不存在'); }
 }
 const server = http.createServer((req, res) => route(req, res).catch((e) => error(res, e.status || 400, safeMessage(e))));
 let lastSnapshotDay = '';

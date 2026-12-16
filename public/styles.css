@@ -543,12 +543,12 @@ button:disabled { opacity: 0.52; cursor: not-allowed; }
 .bottom-nav button:focus-visible { outline-offset: -3px; }
 .bottom-nav .nav-icon {
   display: block; width: 24px; height: 24px;
-  opacity: 0.68; filter: saturate(0.55) drop-shadow(0 2px 3px rgba(47, 36, 31, 0.1));
+  opacity: 1; object-fit: contain; flex: none;
   transition: transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1), opacity 180ms ease, filter 180ms ease;
 }
 .bottom-nav button span { display: block; margin-top: 3px; font-size: 11px; font-weight: 700; line-height: 1.1; }
 .bottom-nav .active { background: var(--tab-tint); color: var(--tab); }
-.bottom-nav .active .nav-icon { opacity: 1; transform: scale(1.08); filter: saturate(1.05) drop-shadow(0 3px 4px rgba(47, 36, 31, 0.16)); }
+.bottom-nav .active .nav-icon { opacity: 1; transform: scale(1.08); }
 
 /* Segmented Controls & Disclosure Cards */
 .segmented {
@@ -1100,3 +1100,10 @@ dialog form, .dialog-shell { padding: 20px 22px 22px; }
 .video-playback-select{min-height:42px;max-width:65%;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg);color:var(--ink);font:inherit}
 
 #albumUploadProgress { width: 100%; accent-color: var(--accent, #3d8395); }
+
+/* Shared full-colour artwork; preserve original colours and consistent image boxes. */
+.care-svg, .health-tab-icon { display: block; object-fit: contain; flex: none; pointer-events: none; }
+.health-tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.health-tab-icon { width: 24px; height: 24px; }
+.topbar-logo { display: block; width: 36px; height: 36px; object-fit: contain; border-radius: 11px; flex: none; }
+img.auth-mark, img.nav-brand-mark { display: block; object-fit: contain; background: transparent; box-shadow: none; }

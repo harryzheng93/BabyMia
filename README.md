@@ -84,6 +84,30 @@ docker compose build
 docker compose up -d
 ```
 
+### 日常更新：覆盖文件后重启
+
+仓库提供 `docker-compose.override.yml`，把项目根目录只读挂载到 `/app/source`，并从该工作目录执行 `node server.mjs`。`/app` 保持可写以创建挂载点；主配置里的 `/app/data` 仍是独立可写挂载，原有视频目录、端口和私有环境变量保持原值。程序、`public`、`reference` 直接读取 NAS 文件，不再依赖镜像里的旧副本。代码挂载和 `/app/data`、`/app/videos` 是同级路径，避免只读父目录阻止 Docker 创建视频挂载点。项目目录必须保留完整程序文件；本项目目前没有第三方 Node 运行依赖。
+
+已有 NAS 部署：保留 NAS 的 `docker-compose.yml`，复制此覆盖文件到同一目录。在项目目录首次执行以下命令，将新挂载应用到容器；复用现有镜像，不构建、不拉取：
+
+```bash
+cd /share/Container/BabyMia
+docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --no-build --pull never --force-recreate babymia
+```
+
+首次启用后，日常更新只需复制新代码和资源，再重启：
+
+```bash
+docker compose restart babymia
+# 或在 NAS 的容器管理页面重启 babymia
+```
+
+图片、CSS 和客户端 JS 文件通常刷新网页或重新打开 App 即可；后端 JS 和启动时读取的参考资料需要重启。只有 Node/基础镜像、系统依赖或 Dockerfile 变化时才需重新构建；未来增加第三方 Node 运行依赖时还需一并规划依赖目录的部署。修改端口、环境变量或挂载需要重新执行 up 命令创建容器，restart 不会应用 Compose 配置变化。
+
+若 Container Station 只导入主配置，请一并导入覆盖配置或在 SSH 中执行上面的显式双文件命令。常规 Compose CLI 可自动发现默认覆盖文件；部署前可以运行 `docker compose -f docker-compose.yml -f docker-compose.override.yml config` 核对合并结果（其中可能含私有环境变量，不要公开粘贴）。不执行带 `-v` 的 down，不删除数据目录。
+
+本地验证包括 Compose 配置解析与合并检查；NAS 上的容器启用和真实运行需要部署后单独确认。参考：[Docker Compose 配置合并](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/)、[Bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)。
+
 如需临时切回 Docker Hub，可在构建前设置 `NODE_IMAGE=node:22.23.1-bookworm-slim`。在有 Docker 的机器构建并导出镜像：
 
 ```powershell
@@ -131,7 +155,7 @@ npm run check
 
 故事实际存于 DATA_DIR 下的 babymia.sqlite，并纳入设置页的完整备份。reference/starter-stories.json 仅首次初始化两篇原有故事；之后升级不会覆盖修改，也不会重新添加已删除的故事。public/companion-content.js 仅保存月龄活动内容。
 
-本次升级需要重启 Node 服务；Docker 部署需使用包含 story-store.mjs 和 reference/starter-stories.json 的新版镜像。数据卷路径保持原值。
+更新程序后需要重启 Node 服务；采用代码挂载的 Docker 部署直接读取 NAS 上的 story-store.mjs 和 reference/starter-stories.json，覆盖后重启即可。仍采用镜像内 COPY 部署时才需要重建镜像。数据卷路径保持原值。
 
 陪伴导航浏览器检查：安装 Playwright 后运行 `node qa/companion-navigation.cjs`。可通过 `PLAYWRIGHT_MODULE` 指定已有 Playwright 包路径，通过 `BROWSER_PATH` 指定浏览器。检查使用临时数据目录，覆盖分类导航、故事新增编辑与进度恢复、227 首视频选集与自动切歌，以及 320–1280 像素布局；媒体播放使用模拟，实际解码与 Android 全屏需真机确认。
 

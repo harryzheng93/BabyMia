@@ -48,31 +48,31 @@
 <div id="app" class="app-frame" data-active-view="home" hidden>
   <nav class="bottom-nav" aria-label="主导航">
     <div class="nav-brand" aria-hidden="true">
-      <span class="nav-brand-mark">BM</span>
+      <img class="nav-brand-mark" src="/assets/app-icon-192.png" width="38" height="38" alt="">
       <div><strong>BabyMia</strong><small>家庭照护交接</small></div>
     </div>
     <button data-view="home" class="active" aria-label="概览" aria-current="page">
-      <svg class="nav-icon skeuo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5.5 15L16 6L26.5 15V25C26.5 26.4 25.4 27.5 24 27.5H8C6.6 27.5 5.5 26.4 5.5 25V15Z" fill="url(#g-peach)"/><rect x="12.5" y="18" width="7" height="9.5" rx="3.5" fill="url(#g-cream)"/><path d="M4.2 15.2L16 5L27.8 15.2" stroke="#B95A4B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <img class="nav-icon" src="/assets/icon-home.svg" width="28" height="28" alt="" aria-hidden="true">
       <span>概览</span>
     </button>
     <button data-view="history" aria-label="历史">
-      <svg class="nav-icon skeuo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="url(#g-amber)"/><circle cx="16" cy="16" r="8" fill="url(#g-cream)"/><path d="M16 11.2V16.2L19.5 18.2" stroke="#C97E14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <img class="nav-icon" src="/assets/icon-history.svg" width="28" height="28" alt="" aria-hidden="true">
       <span>历史</span>
     </button>
     <button data-view="album" aria-label="相册">
-      <svg class="nav-icon skeuo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="4.5" y="6.5" width="23" height="19" rx="5" fill="url(#g-rose)"/><rect x="7" y="9" width="18" height="14" rx="3" fill="url(#g-cream)"/><circle cx="11.5" cy="13" r="2" fill="url(#g-amber)"/><path d="M8.5 21.5L13.5 16L17.5 19.5L20 17L23.5 21.5H8.5Z" fill="url(#g-rose)"/></svg>
+      <img class="nav-icon" src="/assets/icon-album.svg" width="28" height="28" alt="" aria-hidden="true">
       <span>相册</span>
     </button>
     <button data-view="companion" aria-label="陪伴">
-      <svg class="nav-icon skeuo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M12.5 22V9.5L24 7.2V19.5" stroke="url(#g-lavender)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="9.5" cy="22.5" rx="3.8" ry="3" fill="url(#g-lavender)"/><ellipse cx="21" cy="20.2" rx="3.8" ry="3" fill="url(#g-lavender)"/><path d="M12.5 12.8L24 10.5" stroke="#fff" stroke-width="1.5" stroke-opacity="0.5"/></svg>
+      <img class="nav-icon" src="/assets/icon-companion.svg" width="28" height="28" alt="" aria-hidden="true">
       <span>陪伴</span>
     </button>
     <button data-view="health" aria-label="健康">
-      <svg class="nav-icon skeuo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 27C16 27 5.5 20.6 5.5 12.6C5.5 8.8 8.5 6 12 6C14 6 15.4 7 16 8.1C16.6 7 18 6 20 6C23.5 6 26.5 8.8 26.5 12.6C26.5 20.6 16 27 16 27Z" fill="url(#g-mint)"/><path d="M10.5 15.5H13L14.5 12.5L17.2 18.5L18.8 15.5H21.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <img class="nav-icon" src="/assets/icon-health.svg" width="28" height="28" alt="" aria-hidden="true">
       <span>健康</span>
     </button>
     <button data-view="settings" aria-label="设置">
-      <svg class="nav-icon skeuo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="9.5" fill="url(#g-sky)"/><circle cx="16" cy="5.5" r="2.3" fill="url(#g-sky)"/><circle cx="16" cy="26.5" r="2.3" fill="url(#g-sky)"/><circle cx="5.5" cy="16" r="2.3" fill="url(#g-sky)"/><circle cx="26.5" cy="16" r="2.3" fill="url(#g-sky)"/><circle cx="8.6" cy="8.6" r="2.2" fill="url(#g-sky)"/><circle cx="23.4" cy="23.4" r="2.2" fill="url(#g-sky)"/><circle cx="23.4" cy="8.6" r="2.2" fill="url(#g-sky)"/><circle cx="8.6" cy="23.4" r="2.2" fill="url(#g-sky)"/><circle cx="16" cy="16" r="4.6" fill="url(#g-cream)"/></svg>
+      <img class="nav-icon" src="/assets/icon-settings.svg" width="28" height="28" alt="" aria-hidden="true">
       <span>设置</span>
     </button>
   </nav>
@@ -82,6 +82,7 @@
       <div class="topbar-identity">
         <p class="eyebrow">家庭照护交接</p>
         <div class="topbar-title-row">
+          <img class="topbar-logo" src="/assets/app-icon-192.png" width="36" height="36" alt="BabyMia">
           <h1 id="babyTitle">BabyMia</h1>
           <span id="babyAgeBadge" class="age-pill"></span>
         </div>
@@ -426,9 +427,9 @@
         <button id="healthRefresh" class="text-button" type="button">刷新</button>
       </div>
       <div class="health-tabs" role="tablist" aria-label="健康分类">
-        <button type="button" class="health-tab active" data-health-tab="growth" role="tab" aria-selected="true">生长</button>
-        <button type="button" class="health-tab" data-health-tab="vaccine" role="tab" aria-selected="false">疫苗</button>
-        <button type="button" class="health-tab" data-health-tab="food" role="tab" aria-selected="false">辅食</button>
+        <button type="button" class="health-tab active" data-health-tab="growth" role="tab" aria-selected="true"><img class="health-tab-icon" src="/assets/icon-growth.svg" width="24" height="24" alt="" aria-hidden="true">生长</button>
+        <button type="button" class="health-tab" data-health-tab="vaccine" role="tab" aria-selected="false"><img class="health-tab-icon" src="/assets/icon-vaccine.svg" width="24" height="24" alt="" aria-hidden="true">疫苗</button>
+        <button type="button" class="health-tab" data-health-tab="food" role="tab" aria-selected="false"><img class="health-tab-icon" src="/assets/icon-food.svg" width="24" height="24" alt="" aria-hidden="true">辅食</button>
       </div>
 
       <!-- Growth Tab (Chart + List FIRST, Add Form in Modal) -->
@@ -556,7 +557,7 @@
 
 <!-- AUTH SCREEN -->
 <section id="auth" class="auth-shell">
-  <div class="auth-mark">BM</div>
+  <img class="auth-mark" src="/assets/app-icon-192.png" width="56" height="56" alt="BabyMia">
   <p class="eyebrow">家庭照护交接</p>
   <h1>让下一位照护者<br>马上知道发生了什么</h1>
   <p id="authIntro" class="muted">记录放在你自己的设备与数据卷里，简单、连续、可追溯。</p>

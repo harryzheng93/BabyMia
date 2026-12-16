@@ -1,0 +1,12 @@
+# Keep data/video mounts outside the read-only application source tree.
+services:
+  babymia:
+    working_dir: /app/source
+    command: ["node", "server.mjs"]
+    volumes:
+      - type: bind
+        source: .
+        target: /app/source
+        read_only: true
+        bind:
+          create_host_path: false
